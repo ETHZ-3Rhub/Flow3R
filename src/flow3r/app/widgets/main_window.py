@@ -9,6 +9,8 @@ from PySide6.QtGui import QColor, QKeySequence, Qt, QTextCursor, QTextCharFormat
 from PySide6.QtWidgets import QMainWindow, QDialog, QWidget, QVBoxLayout, QFileDialog, QMessageBox
 
 from flow3r.app.api.app.app_context import AppContext
+from flow3r.app.api.app.config_service import ConfigService
+from flow3r.app.api.app.recording_service import RecordingService
 from flow3r.app.api.app.settings_service import SettingsService
 from flow3r.app.api.app.placeholder_service import PlaceholderService
 from flow3r.app.api.plugins.plugins import PluginAPI
@@ -114,7 +116,8 @@ class MainWindow(Ui_WelfareRecorder, QMainWindow):
         self._closing: bool = False  # True once user confirmed close with active recordings
 
         settings_menus = {menu.path: menu for menu in self.plugin_api.settings_menus.get_settings_menus().values()}
-        self.navigator_service = NavigatorService(settings_menus, default_parent=self)
+        self.navigator_service = NavigatorService(self)
+        self._register_dialogs(settings_menus)
 
         self.widget_controller = WidgetController(self.dock_window, self.frm_recordings, list(self.plugin_api.visualizer_types.get_visualizer_types().values()))
         self.widget_service = WidgetService()
@@ -135,11 +138,14 @@ class MainWindow(Ui_WelfareRecorder, QMainWindow):
         self.widget_service.recording_controls_location_requested.connect(self.widget_controller.set_recording_controls_widget_location)
 
         self.controller = Controller(self.plugin_api, self.widget_service)
-        self.widget_controller._main_window = self
-        self.widget_controller.set_controller(self.controller)
 
+        self.config_service = ConfigService(self.controller)
         self.settings_service = SettingsService(self.controller)
         self.placeholder_service = PlaceholderService(self.controller)
+        self.recording_service = RecordingService(self.controller)
+
+        self.widget_controller._main_window = self
+        self.widget_controller.set_controller(self.controller, self.config_service, self.recording_service, self.navigator_service)
 
         self.app_context = AppContext(self.navigator_service, self.settings_service, self.placeholder_service)
         self.navigator_service.set_app_context(self.app_context)
@@ -240,6 +246,51 @@ class MainWindow(Ui_WelfareRecorder, QMainWindow):
             action = parent_menu.addAction(settings_menu.path[-1])
             action.triggered.connect(lambda _, path=settings_menu.path: self._open_settings_menu(path))
 
+    def _register_dialogs(self, settings_menus: Dict) -> None:
+        """Register all dialogs with the NavigatorService."""
+
+        # ── Settings menus ─────────────────────────────────────────────────
+        for settings_menu in settings_menus.values():
+            self.navigator_service.register_settings_menu(
+                settings_menu.path, settings_menu
+            )
+
+        # ── System dialogs (fire-and-forget) ───────────────────────────────
+
+        source_types = list(self.plugin_api.source_types.get_source_types().values())
+        pipeline_types = list(self.plugin_api.pipeline_types.get_pipeline_types().values())
+
+        def _list_sources(app_context, parent, **kwargs):
+            dlg = SourceListDialog(self.controller, source_types)
+            dlg.setWindowTitle(kwargs.get("title", "Sources"))
+            return dlg
+
+        def _list_groups(app_context, parent, **kwargs):
+            dlg = GroupListDialog(self.controller)
+            dlg.setWindowTitle(kwargs.get("title", "Groups"))
+            return dlg
+
+        def _list_pipelines(app_context, parent, **kwargs):
+            dlg = PipelineListDialog(app_context, self.controller, pipeline_types)
+            dlg.setWindowTitle(kwargs.get("title", "Pipelines"))
+            return dlg
+
+        def _list_placeholders(app_context, parent, **kwargs):
+            dlg = PlaceholderListDialog(self.controller)
+            dlg.setWindowTitle(kwargs.get("title", "Placeholders"))
+            return dlg
+
+        def _set_global_placeholders(app_context, parent, **kwargs):
+            dlg = PlaceholderValuesDialog(app_context, self.controller, mode="browse", parent=parent)
+            dlg.setWindowTitle(kwargs.get("title", "Placeholder Values"))
+            return dlg
+
+        self.navigator_service.register(("sources", "list"), _list_sources)
+        self.navigator_service.register(("groups", "list"), _list_groups)
+        self.navigator_service.register(("pipelines", "list"), _list_pipelines)
+        self.navigator_service.register(("placeholders", "list"), _list_placeholders)
+        self.navigator_service.register(("placeholders", "global_values"), _set_global_placeholders)
+
     @Slot()
     def toggle_super_user(self):
         self.super_user = not self.super_user
@@ -271,7 +322,7 @@ class MainWindow(Ui_WelfareRecorder, QMainWindow):
             sb.setValue(sb.maximum())
 
     def _open_settings_menu(self, path: Tuple[str, ...]):
-        self.navigator_service.open(path, parent=self)
+        self.navigator_service.open(path)
 
     def _list_sources(self):
         source_types = list(self.plugin_api.source_types.get_source_types().values())

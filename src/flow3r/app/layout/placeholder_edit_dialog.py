@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'PlaceholderEditDialog.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.7.1
+## Created by: Qt User Interface Compiler version 6.11.1
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -51,17 +51,17 @@ class Ui_PlaceholderEditDialog(object):
         self.label_3 = QLabel(self.frm_placeholder_configuration)
         self.label_3.setObjectName(u"label_3")
 
-        self.formLayout.setWidget(0, QFormLayout.LabelRole, self.label_3)
+        self.formLayout.setWidget(0, QFormLayout.ItemRole.LabelRole, self.label_3)
 
         self.txt_name = QLineEdit(self.frm_placeholder_configuration)
         self.txt_name.setObjectName(u"txt_name")
 
-        self.formLayout.setWidget(0, QFormLayout.FieldRole, self.txt_name)
+        self.formLayout.setWidget(0, QFormLayout.ItemRole.FieldRole, self.txt_name)
 
         self.label_2 = QLabel(self.frm_placeholder_configuration)
         self.label_2.setObjectName(u"label_2")
 
-        self.formLayout.setWidget(1, QFormLayout.LabelRole, self.label_2)
+        self.formLayout.setWidget(1, QFormLayout.ItemRole.LabelRole, self.label_2)
 
         self.dpd_type = QComboBox(self.frm_placeholder_configuration)
         self.dpd_type.addItem("")
@@ -69,34 +69,34 @@ class Ui_PlaceholderEditDialog(object):
         self.dpd_type.addItem("")
         self.dpd_type.setObjectName(u"dpd_type")
 
-        self.formLayout.setWidget(1, QFormLayout.FieldRole, self.dpd_type)
+        self.formLayout.setWidget(1, QFormLayout.ItemRole.FieldRole, self.dpd_type)
 
         self.lbl_tme_duration = QLabel(self.frm_placeholder_configuration)
         self.lbl_tme_duration.setObjectName(u"lbl_tme_duration")
 
-        self.formLayout.setWidget(2, QFormLayout.LabelRole, self.lbl_tme_duration)
+        self.formLayout.setWidget(2, QFormLayout.ItemRole.LabelRole, self.lbl_tme_duration)
 
         self.txt_label = QLineEdit(self.frm_placeholder_configuration)
         self.txt_label.setObjectName(u"txt_label")
 
-        self.formLayout.setWidget(2, QFormLayout.FieldRole, self.txt_label)
+        self.formLayout.setWidget(2, QFormLayout.ItemRole.FieldRole, self.txt_label)
 
         self.label_4 = QLabel(self.frm_placeholder_configuration)
         self.label_4.setObjectName(u"label_4")
 
-        self.formLayout.setWidget(3, QFormLayout.LabelRole, self.label_4)
+        self.formLayout.setWidget(3, QFormLayout.ItemRole.LabelRole, self.label_4)
 
         self.dpd_scope = QComboBox(self.frm_placeholder_configuration)
         self.dpd_scope.addItem("")
         self.dpd_scope.addItem("")
         self.dpd_scope.setObjectName(u"dpd_scope")
 
-        self.formLayout.setWidget(3, QFormLayout.FieldRole, self.dpd_scope)
+        self.formLayout.setWidget(3, QFormLayout.ItemRole.FieldRole, self.dpd_scope)
 
         self.label_8 = QLabel(self.frm_placeholder_configuration)
         self.label_8.setObjectName(u"label_8")
 
-        self.formLayout.setWidget(4, QFormLayout.LabelRole, self.label_8)
+        self.formLayout.setWidget(4, QFormLayout.ItemRole.LabelRole, self.label_8)
 
         self.dpd_persistence = QComboBox(self.frm_placeholder_configuration)
         self.dpd_persistence.addItem("")
@@ -104,38 +104,38 @@ class Ui_PlaceholderEditDialog(object):
         self.dpd_persistence.addItem("")
         self.dpd_persistence.setObjectName(u"dpd_persistence")
 
-        self.formLayout.setWidget(4, QFormLayout.FieldRole, self.dpd_persistence)
+        self.formLayout.setWidget(4, QFormLayout.ItemRole.FieldRole, self.dpd_persistence)
 
         self.label_6 = QLabel(self.frm_placeholder_configuration)
         self.label_6.setObjectName(u"label_6")
 
-        self.formLayout.setWidget(5, QFormLayout.LabelRole, self.label_6)
+        self.formLayout.setWidget(5, QFormLayout.ItemRole.LabelRole, self.label_6)
 
         self.chb_constant = QCheckBox(self.frm_placeholder_configuration)
         self.chb_constant.setObjectName(u"chb_constant")
 
-        self.formLayout.setWidget(5, QFormLayout.FieldRole, self.chb_constant)
+        self.formLayout.setWidget(5, QFormLayout.ItemRole.FieldRole, self.chb_constant)
 
         self.label_7 = QLabel(self.frm_placeholder_configuration)
         self.label_7.setObjectName(u"label_7")
 
-        self.formLayout.setWidget(6, QFormLayout.LabelRole, self.label_7)
+        self.formLayout.setWidget(6, QFormLayout.ItemRole.LabelRole, self.label_7)
 
         self.txt_value = QLineEdit(self.frm_placeholder_configuration)
         self.txt_value.setObjectName(u"txt_value")
 
-        self.formLayout.setWidget(6, QFormLayout.FieldRole, self.txt_value)
+        self.formLayout.setWidget(6, QFormLayout.ItemRole.FieldRole, self.txt_value)
 
         self.label_5 = QLabel(self.frm_placeholder_configuration)
         self.label_5.setObjectName(u"label_5")
 
-        self.formLayout.setWidget(7, QFormLayout.LabelRole, self.label_5)
+        self.formLayout.setWidget(7, QFormLayout.ItemRole.LabelRole, self.label_5)
 
         self.txt_description = QTextEdit(self.frm_placeholder_configuration)
         self.txt_description.setObjectName(u"txt_description")
         self.txt_description.setMinimumSize(QSize(0, 40))
 
-        self.formLayout.setWidget(7, QFormLayout.FieldRole, self.txt_description)
+        self.formLayout.setWidget(7, QFormLayout.ItemRole.FieldRole, self.txt_description)
 
 
         self.verticalLayout.addWidget(self.frm_placeholder_configuration)

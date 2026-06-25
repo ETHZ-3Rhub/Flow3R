@@ -5,7 +5,7 @@ from typing import Optional
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QSizePolicy
 
-from flow3r.app.controller.placeholder_resolver import CyclicPlaceholderError, resolve_placeholders
+from flow3r.core.placeholder.resolver import CyclicPlaceholderError, resolve_placeholders
 from flow3r.core.placeholder.placeholder_formatter import PlaceholderFormatter
 
 
@@ -56,7 +56,7 @@ class PlaceholderLabel(QLabel):
         self._render()
 
     def set_service(self, service) -> None:
-        """Connect to an ``IPlaceholderService``.
+        """Connect to an ``IPlaceholderProvider``.
 
         Disconnects any previously connected service, connects to
         ``service.changed``, and performs an immediate render using

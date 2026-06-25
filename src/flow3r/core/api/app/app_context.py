@@ -1,8 +1,8 @@
 from typing import Protocol
 
 from flow3r.core.api.app.navigator_service import INavigatorService
-from flow3r.core.api.app.placeholder_service import IPlaceholderService
 from flow3r.core.api.app.settings_service import ISettingsService
+from flow3r.core.api.app.placeholder_service import IPlaceholderService
 
 
 class IAppContext(Protocol):

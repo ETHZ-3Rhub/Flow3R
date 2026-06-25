@@ -26,4 +26,3 @@ class AppContext(IAppContext):
     @property
     def placeholder_service(self) -> IPlaceholderService:
         return self._placeholder_service
-

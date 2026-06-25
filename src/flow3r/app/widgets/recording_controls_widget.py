@@ -5,6 +5,9 @@ from PySide6.QtCore import Signal, Slot, QTimer, Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QInputDialog, QMenu, QWidget, QMessageBox, QLabel, QSizePolicy
 
+from flow3r.app.api.app.config_service import ConfigService
+from flow3r.app.api.app.navigator_service import NavigatorService
+from flow3r.app.api.app.recording_service import RecordingService
 from flow3r.app.config.group_config import GroupConfig
 from flow3r.app.layout.recording_controls_widget import Ui_RecordingControlsWidget
 from flow3r.app.controller.session_state import SessionStateBase, Ready, Running, AcquisitionFinished, \
@@ -69,20 +72,36 @@ class ClickableLabel(QLabel):
 
 
 class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
-    recording_start = Signal(str, str)  # group_id, session_id
-    recording_stop = Signal(str, str)  # group_id, session_id
     open_placeholder_dialog_for_start = Signal(str, str)  # group_id, session_id
 
-    active_session_requested = Signal(str)
-
-    edit_group = Signal(str)  # group_id
-    set_placeholder_values = Signal(str)  # group_id
-    set_recording_number = Signal(str, int)  # group_id, number
-
-    def __init__(self, group_id: str, group_name: str, parent=None):
+    def __init__(self, config_service: ConfigService, recording_service: RecordingService,
+                 navigator_service: NavigatorService, group_id: str, parent=None):
         super().__init__(parent)
         self.setupUi(self)
 
+        self.config_service = config_service
+        self.recording_service = recording_service
+        self.navigator_service = navigator_service
+        self.group_id = group_id
+        self.group_name: str = ""                       # set by first group_changed / group_snapshot
+        self.session_id: Optional[str] = None            # set by first active_session snapshot
+        self.state: SessionStateBase = NotReady(recording_number=0)
+        self._pending_auto_start: bool = False
+
+        # ── Subscribe to state signals ─────────────────────────────────────
+        self.config_service.group_changed.connect(self._on_group_changed)
+        self.config_service.group_snapshot.connect(self._on_group_changed)
+        self.recording_service.active_session_changed.connect(self._on_active_session_changed)
+        self.recording_service.active_session_snapshot.connect(self._on_active_session_changed)
+        self.recording_service.session_state_changed.connect(self._on_session_state_changed)
+
+        # ── Request bootstrap snapshots ────────────────────────────────────
+        # Both will arrive asynchronously (via QueuedConnection round-trip)
+        # after the current controller transaction completes.
+        self.config_service.request_group_snapshot(self.group_id)
+        self.recording_service.request_active_session_snapshot(self.group_id)
+
+        # ── UI construction ────────────────────────────────────────────────
         self.frm_preview.setVisible(False)
         self.lbl_recording_time.setText("0:00:00")
 
@@ -123,12 +142,6 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
 
         vlayout.insertWidget(header_idx, header_frame)
 
-        self.group_id = group_id
-        self.group_name: Optional[str] = group_name
-        self.session_id: Optional[str] = None
-        self.state: SessionStateBase = NotReady(recording_number=0)
-        self._pending_auto_start: bool = False
-
         self.start_time: Optional[datetime] = None
         self.timer = QTimer(self)
 
@@ -136,7 +149,7 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
         self.action_configure_group = self.context_menu.addAction("Configure Group")
         self.action_configure_group.triggered.connect(self._configure_group)
 
-        self.lbl_group_name.setText(group_name)
+        self.lbl_group_name.setText(self.group_name)
         self.lbl_recording_number.setText("- Recording #0")
 
         self.lbl_status.linkActivated.connect(self._status_link_clicked)
@@ -151,25 +164,24 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
     def hide_group_name(self):
         self.lbl_group_name.setVisible(False)
 
-    def request_active_session(self):
-        self.active_session_requested.emit(self.group_id)
-
     @Slot(object)
-    def group_changed(self, group_config: GroupConfig):
+    def _on_group_changed(self, group_config: GroupConfig):
         if self.group_id != group_config.id:
             return
         self.group_name = group_config.name
         self._update_lbl_group_name()
 
-    def set_active_session(self, group_id: str, session_id: str, state: SessionStateBase):
+    @Slot(str, str, object)
+    def _on_active_session_changed(self, group_id: str, session_id: str, state: SessionStateBase):
         if group_id != self.group_id:
             return
         if session_id != self.session_id:
             self._pending_auto_start = False
         self.session_id = session_id
-        self.set_session_state(group_id, session_id, state)
+        self._on_session_state_changed(group_id, session_id, state)
 
-    def set_session_state(self, group_id: str, session_id: str, state: SessionStateBase):
+    @Slot(str, str, object)
+    def _on_session_state_changed(self, group_id: str, session_id: str, state: SessionStateBase):
         if group_id != self.group_id or session_id != self.session_id:
             return
 
@@ -286,7 +298,7 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
         self.lbl_duration.setText(duration_str)
 
     def _configure_group(self):
-        self.edit_group.emit(self.group_id)
+        self.navigator_service.open(("groups", "edit"), group_id=self.group_id)
 
     def trigger_start_stop(self):
         """Public entry point for keyboard shortcuts — behaves identically to clicking Start/Stop."""
@@ -311,7 +323,7 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
         if isinstance(self.state, Running):
             if self.state.duration is not None and not self._confirm_stop_recording():
                 return
-            self.recording_stop.emit(self.group_id, self.session_id)
+            self.recording_service.stop_recording(self.group_id, self.session_id)
         elif isinstance(self.state, MissingPlaceholder):
             self.open_placeholder_dialog_for_start.emit(self.group_id, self.session_id)
         else:
@@ -328,7 +340,7 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
                 if reply != QMessageBox.StandardButton.Yes:
                     return
 
-            self.recording_start.emit(self.group_id, self.session_id)
+            self.recording_service.start_recording(self.group_id, self.session_id)
 
     def _confirm_stop_recording(self):
         reply = QMessageBox.question(self, "Confirm Stop Recording", "The recording has a set duration and is not finished yet. Are you sure you want to stop it?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
@@ -337,11 +349,11 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
     def _stop_recording(self):
         if not self.session_id:
             return
-        self.recording_stop.emit(self.group_id, self.session_id)
+        self.recording_service.stop_recording(self.group_id, self.session_id)
 
     def _status_link_clicked(self, link: str):
         if link == "fill_placeholders":
-            self.set_placeholder_values.emit(self.group_id)
+            self.navigator_service.open(("placeholders", "group_values"), group_id=self.group_id)
 
     def contextMenuEvent(self, event):
         self.context_menu.exec(event.globalPos())
@@ -352,7 +364,7 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
         action_set = menu.addAction("Set to specific number…")
         action = menu.exec(QCursor.pos())
         if action == action_reset:
-            self.set_recording_number.emit(self.group_id, 1)
+            self.recording_service.set_recording_number(self.group_id, 1)
         elif action == action_set:
             value, ok = QInputDialog.getInt(
                 self,
@@ -363,4 +375,4 @@ class RecordingControlsWidget(Ui_RecordingControlsWidget, QWidget):
                 99999,
             )
             if ok:
-                self.set_recording_number.emit(self.group_id, value)
+                self.recording_service.set_recording_number(self.group_id, value)

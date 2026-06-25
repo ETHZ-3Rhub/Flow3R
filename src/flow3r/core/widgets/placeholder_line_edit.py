@@ -327,7 +327,7 @@ class PlaceholderTextWidget(QFrame):
         self.txt_value.insertPlainText(text)
 
     def set_placeholder_service(self, service) -> None:
-        """Attach an IPlaceholderService.
+        """Attach an ``IPlaceholderProvider``.
 
         The preview label subscribes to ``service.changed`` and re-renders
         automatically.  The syntax highlighter is also updated immediately and

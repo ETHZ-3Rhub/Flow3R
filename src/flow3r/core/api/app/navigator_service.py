@@ -1,7 +1,9 @@
-from typing import Tuple, Optional, Protocol
+from typing import Callable, Tuple, Protocol
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QDialog
+
+DialogFactory = Callable[..., QDialog]
 
 
 class INavigatorService(Protocol):
-    def open(self, path: Tuple[str, ...], parent: Optional[QWidget] = None, modal: bool = True) -> None: ...
+    def open(self, key: Tuple[str, ...], **kwargs) -> None: ...

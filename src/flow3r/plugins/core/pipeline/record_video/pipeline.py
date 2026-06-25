@@ -2,7 +2,6 @@ from pathlib import Path
 from typing import Optional, Dict
 
 import reactivex as rx
-from py3r.media.video.ffmpeg_video_file_writer import FFmpegVideoFileWriter
 from reactivex import operators as ops
 from reactivex.scheduler import EventLoopScheduler
 from flow3r.core.pipeline.abc.pipeline import ConfigureContext, PreviewContext, PipelineContext, PipelineBase

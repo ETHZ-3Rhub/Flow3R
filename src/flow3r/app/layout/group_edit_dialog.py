@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'GroupEditDialog.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.7.1
+## Created by: Qt User Interface Compiler version 6.11.1
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -52,29 +52,29 @@ class Ui_GroupEditDialog(object):
         self.label_3 = QLabel(self.frm_recording_configuration)
         self.label_3.setObjectName(u"label_3")
 
-        self.formLayout.setWidget(0, QFormLayout.LabelRole, self.label_3)
+        self.formLayout.setWidget(0, QFormLayout.ItemRole.LabelRole, self.label_3)
 
         self.txt_recording_name = QLineEdit(self.frm_recording_configuration)
         self.txt_recording_name.setObjectName(u"txt_recording_name")
 
-        self.formLayout.setWidget(0, QFormLayout.FieldRole, self.txt_recording_name)
+        self.formLayout.setWidget(0, QFormLayout.ItemRole.FieldRole, self.txt_recording_name)
 
         self.label_2 = QLabel(self.frm_recording_configuration)
         self.label_2.setObjectName(u"label_2")
 
-        self.formLayout.setWidget(1, QFormLayout.LabelRole, self.label_2)
+        self.formLayout.setWidget(1, QFormLayout.ItemRole.LabelRole, self.label_2)
 
         self.dpd_recording_mode = QComboBox(self.frm_recording_configuration)
         self.dpd_recording_mode.addItem("")
         self.dpd_recording_mode.addItem("")
         self.dpd_recording_mode.setObjectName(u"dpd_recording_mode")
 
-        self.formLayout.setWidget(1, QFormLayout.FieldRole, self.dpd_recording_mode)
+        self.formLayout.setWidget(1, QFormLayout.ItemRole.FieldRole, self.dpd_recording_mode)
 
         self.lbl_tme_duration = QLabel(self.frm_recording_configuration)
         self.lbl_tme_duration.setObjectName(u"lbl_tme_duration")
 
-        self.formLayout.setWidget(2, QFormLayout.LabelRole, self.lbl_tme_duration)
+        self.formLayout.setWidget(2, QFormLayout.ItemRole.LabelRole, self.lbl_tme_duration)
 
         self.tme_duration = QTimeEdit(self.frm_recording_configuration)
         self.tme_duration.setObjectName(u"tme_duration")
@@ -82,17 +82,17 @@ class Ui_GroupEditDialog(object):
         self.tme_duration.setMaximumTime(QTime(23, 59, 0))
         self.tme_duration.setCurrentSection(QDateTimeEdit.HourSection)
 
-        self.formLayout.setWidget(2, QFormLayout.FieldRole, self.tme_duration)
+        self.formLayout.setWidget(2, QFormLayout.ItemRole.FieldRole, self.tme_duration)
 
         self.key_shortcut = QKeySequenceEdit(self.frm_recording_configuration)
         self.key_shortcut.setObjectName(u"key_shortcut")
 
-        self.formLayout.setWidget(3, QFormLayout.FieldRole, self.key_shortcut)
+        self.formLayout.setWidget(3, QFormLayout.ItemRole.FieldRole, self.key_shortcut)
 
         self.label_4 = QLabel(self.frm_recording_configuration)
         self.label_4.setObjectName(u"label_4")
 
-        self.formLayout.setWidget(3, QFormLayout.LabelRole, self.label_4)
+        self.formLayout.setWidget(3, QFormLayout.ItemRole.LabelRole, self.label_4)
 
 
         self.verticalLayout.addWidget(self.frm_recording_configuration)

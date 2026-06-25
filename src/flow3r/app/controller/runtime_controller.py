@@ -24,16 +24,13 @@ import reactivex as rx
 from reactivex import Subject
 from PySide6.QtCore import QObject, Signal, Slot, Qt
 
+from flow3r.core.placeholder.simple_placeholder_provider import SimplePlaceholderProvider
 from flow3r.logger import get_logger
 from flow3r.app.api.app.settings_view import SettingsView
 from flow3r.app.api.app.widget_service import WidgetService, SessionWidgetServiceWrapper
 from flow3r.app.api.plugins.plugins import PluginAPI
 from flow3r.app.config.app_config import AppConfig
 from flow3r.app.config.source_config import SourceConfig
-from flow3r.app.controller.placeholder_resolver import (
-    resolve_placeholders, PlaceholderResolutionError,
-    MissingPlaceholderError, CyclicPlaceholderError,
-)
 from flow3r.app.controller.runtime_model import Group, Preview, Recording, Session, SourceEntry
 from flow3r.app.controller.session_state import (
     SessionStateBase,
@@ -44,7 +41,10 @@ from flow3r.core.pipeline.abc.pipeline import (
     ConfigureContext, PreviewContext, PipelineContext,
     CompositePreviewSubscription, CompositePipelineSubscription,
 )
-from flow3r.core.placeholder.simple_placeholder_provider import SimplePlaceholderProvider
+from flow3r.core.placeholder.resolver import (
+    resolve_placeholders, PlaceholderResolutionError,
+    MissingPlaceholderError, CyclicPlaceholderError,
+)
 from flow3r.core.source.abc.source import ISource
 from flow3r.core.streaming.stream import Stream
 

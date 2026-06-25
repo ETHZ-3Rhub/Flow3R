@@ -6,6 +6,7 @@ from typing import Dict, Optional, Literal, Tuple, List
 from PySide6.QtCore import QObject, Slot, Qt, Signal
 from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout
 
+from flow3r.app.api.app.recording_service import RecordingService
 from flow3r.app.controller.session_state import ViewerOnly
 from flow3r.app.visualization.source_widget import SourceWidget
 from flow3r.app.visualization.visualizer_widget import VisualizerWidget
@@ -39,6 +40,9 @@ class WidgetController(QObject):
 
         self._main_window = None
         self._controller = None
+        self._config_service = None
+        self._recording_service = None
+        self._navigation_service = None
 
         self._source_handles: Dict[str, Dict[str, IVisualizerHandle]] = {}
         self._visualizer_handles: Dict[Tuple[str, str], Dict[str, IVisualizerHandle]] = {}
@@ -52,15 +56,16 @@ class WidgetController(QObject):
         # non-active (e.g. finished) sessions.
         self._active_session_ids: Dict[str, Optional[str]] = {}
 
-    def set_controller(self, controller):
+    def set_controller(self, controller, config_service, recording_service, navigation_service):
         assert self._controller is None
         self._controller = controller
-        self.source_snapshot_requested.connect(controller.send_source_snapshot)
-        self.group_snapshot_requested.connect(controller.send_group_snapshot)
-        controller.config_changed.connect(self._on_config_changed)
-        controller.active_session_changed.connect(self._on_active_session_changed)
-        controller.active_session_snapshot.connect(self._on_active_session_changed)
-        controller.session_state_changed.connect(self._on_session_state_changed)
+        self._config_service = config_service
+        self._recording_service = recording_service
+        self._navigation_service = navigation_service
+
+        self._config_service.config_changed.connect(self._on_config_changed)
+        self._recording_service.active_session_changed.connect(self._on_active_session_changed)
+        self._recording_service.session_state_changed.connect(self._on_session_state_changed)
 
     @Slot(str, str, object)
     def _on_active_session_changed(self, group_id: str, session_id: str, state) -> None:
@@ -138,7 +143,7 @@ class WidgetController(QObject):
     @Slot(str)
     def create_source_widget(self, source_id: str) -> None:
         assert source_id not in self._source_widgets
-        widget = SourceWidget(self._visualizer_types, source_id, self._dock_window)
+        widget = SourceWidget(self._visualizer_types, source_id, parent=self._dock_window)
         widget.setObjectName("source_widget_" + source_id)
         widget.setup_source.connect(self._controller.setup_source)
         widget.edit_source.connect(self._main_window._edit_source)
@@ -207,23 +212,8 @@ class WidgetController(QObject):
     @Slot(str)
     def create_recording_controls_widget(self, group_id: str) -> None:
         assert group_id not in self._recording_control_widgets
-        widget = RecordingControlsWidget(group_id, "Unknown", parent=self._bottom_widget)
-        widget.recording_start.connect(self._controller.start_recording)
-        widget.recording_stop.connect(self._controller.stop_recording)
-        widget.set_recording_number.connect(self._controller.set_recording_number)
-        widget.edit_group.connect(self._main_window._edit_group)
-        widget.set_placeholder_values.connect(self._main_window._set_group_placeholders)
-        widget.open_placeholder_dialog_for_start.connect(self._main_window._fill_and_start_recording)
-        widget.active_session_requested.connect(self._controller.send_active_session_snapshot)
-        self._controller.group_snapshot.connect(widget.group_changed)
-        self._controller.group_changed.connect(widget.group_changed)
-        self._controller.active_session_snapshot.connect(widget.set_active_session)
-        self._controller.active_session_changed.connect(widget.set_active_session)
-        self._controller.session_state_changed.connect(widget.set_session_state)
+        widget = RecordingControlsWidget(self._config_service, self._recording_service, self._navigation_service, group_id, parent=self._bottom_widget)
         self._main_window.auto_start_requested.connect(widget.on_auto_start_requested)
-        widget.request_active_session()
-
-        self.group_snapshot_requested.emit(group_id)
 
         # Create a permanent zero-margin container slot for this group.
         container = QWidget(self._bottom_widget)
