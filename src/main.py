@@ -59,7 +59,7 @@ if __name__ == "__main__":
     sys.excepthook = exception_hook
 
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(str(res_folder / "flow3r.png")))
+    app.setWindowIcon(QIcon(str(res_folder / "flow3r_logo.png")))
     app.setStyleSheet(Path(str(res_folder / "style.qss")).read_text())
 
     api = PluginAPI()
