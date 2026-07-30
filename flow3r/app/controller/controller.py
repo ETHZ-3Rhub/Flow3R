@@ -106,7 +106,8 @@ class Controller(QObject):
     # Signals
     # ------------------------------------------------------------------
 
-    log_message = Signal(str)
+    # (message, level) where level is "INFO", "WARNING", or "ERROR"
+    log_message = Signal(str, str)
 
     # Settings
     settings_snapshot = Signal(object)
@@ -147,9 +148,14 @@ class Controller(QObject):
     session_state_changed = Signal(str, str, SessionStateBase)
 
     # Recording lifecycle — forwarded from self.runtime
-    primary_finished = Signal(str, str, object)
-    secondary_finished = Signal(str, str, object)
+    primary_finished = Signal(str, str, object, object)    # group_id, session_id, exc, timestamp
+    secondary_finished = Signal(str, str, object, object)  # group_id, session_id, exc, timestamp
     progress_updated = Signal(str, str, object)
+    recording_started = Signal(str, str, object)        # group_id, session_id, start_time
+    recording_stop_requested = Signal(str, str, object) # group_id, session_id, stop_time
+
+    # Pipeline warnings — call context.warn(msg) inside a pipeline to emit this
+    pipeline_warning = Signal(str, str, str)  # group_id, session_id, message
 
     # Persistence
     config_loaded = Signal(object)
@@ -181,6 +187,9 @@ class Controller(QObject):
         self.runtime.primary_finished.connect(self.primary_finished)
         self.runtime.secondary_finished.connect(self.secondary_finished)
         self.runtime.progress_updated.connect(self.progress_updated)
+        self.runtime.recording_started.connect(self.recording_started)
+        self.runtime.recording_stop_requested.connect(self.recording_stop_requested)
+        self.runtime.pipeline_warning.connect(self.pipeline_warning)
 
     # ------------------------------------------------------------------
     # Config property

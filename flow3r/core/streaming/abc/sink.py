@@ -68,15 +68,15 @@ class Sink(Generic[TDesc, TData], ABC):
                 return
             closed = True
 
-            if data_sub is not None:
-                data_sub.dispose()
-                data_sub = None
-
             try:
+                if data_sub is not None:
+                    data_sub.dispose()
+                    data_sub = None
                 self.cleanup()
             except Exception:
                 pass
             finally:
+                print("Sink done", self.__class__.__name__, exc)
                 if exc is not None:
                     done_subject.on_error(exc)
                 else:
@@ -118,6 +118,7 @@ class Sink(Generic[TDesc, TData], ABC):
             if closed:
                 return
             try:
+                print("Sink completed", self.__class__.__name__)
                 self.on_completed()
             finally:
                 cleanup_once()
@@ -130,5 +131,9 @@ class Sink(Generic[TDesc, TData], ABC):
             finally:
                 cleanup_once(exc)
 
-        disposable = Disposable(cleanup_once)
+        def _print_cleanup():
+            print("Sink disposed", self.__class__.__name__)
+            cleanup_once()
+
+        disposable = Disposable(_print_cleanup)
         return SinkSubscription(disposable, done_subject)

@@ -84,14 +84,22 @@ class RuntimeController(QObject):
     active_session_snapshot = Signal(str, str, SessionStateBase) # group_id, session_id, state
 
     # Recording lifecycle — consumed by the UI layer
-    primary_finished = Signal(str, str, object)    # group_id, session_id, exc
-    secondary_finished = Signal(str, str, object)  # group_id, session_id, exc
+    primary_finished = Signal(str, str, object, object)    # group_id, session_id, exc, timestamp
+    secondary_finished = Signal(str, str, object, object)  # group_id, session_id, exc, timestamp
     progress_updated = Signal(str, str, object)    # group_id, session_id, progress
 
+    # Recording lifecycle events forwarded to the UI log
+    recording_started = Signal(str, str, object)        # group_id, session_id, start_time
+    recording_stop_requested = Signal(str, str, object) # group_id, session_id, stop_time
+
+    # Pipeline warnings — emitted when a pipeline calls context.warn(message)
+    pipeline_warning = Signal(str, str, str)  # group_id, session_id, message
+
     # Internal: cross the rx-thread → Qt-main-thread boundary
-    _rx_primary_done = Signal(str, str, object)
-    _rx_secondary_done = Signal(str, str, object)
+    _rx_primary_done = Signal(str, str, object, object)    # group_id, session_id, exc, timestamp
+    _rx_secondary_done = Signal(str, str, object, object)  # group_id, session_id, exc, timestamp
     _rx_progress = Signal(str, str, object)
+    _rx_warning = Signal(str, str, str)  # group_id, session_id, message
 
     # ------------------------------------------------------------------
     # Construction
@@ -116,6 +124,7 @@ class RuntimeController(QObject):
         self._rx_primary_done.connect(self._on_primary_done, Qt.ConnectionType.QueuedConnection)
         self._rx_secondary_done.connect(self._on_secondary_done, Qt.ConnectionType.QueuedConnection)
         self._rx_progress.connect(self._on_progress, Qt.ConnectionType.QueuedConnection)
+        self._rx_warning.connect(self._on_warning, Qt.ConnectionType.QueuedConnection)
 
     # ------------------------------------------------------------------
     # Utilities
@@ -1090,6 +1099,7 @@ class RuntimeController(QObject):
             recording.connections = [obs.connect() for obs in source_observables]
             session.recording = recording
             recording.start.on_next(None)
+            self.recording_started.emit(group_id, session_id, recording.start_time)
             _logger.info(
                 "Recording started (group=%s, session=%s, started_at=%s)",
                 group_id, session_id, recording.start_time.isoformat(timespec="seconds"),
@@ -1104,18 +1114,18 @@ class RuntimeController(QObject):
 
         def _primary_done(_):
             print("Primary done")
-            self._rx_primary_done.emit(group_id, session_id, None)
+            self._rx_primary_done.emit(group_id, session_id, None, datetime.now())
 
         def _primary_failed(exc: Exception):
             print(f"Primary failed: {exc}")
-            self._rx_primary_done.emit(group_id, session_id, exc)
+            self._rx_primary_done.emit(group_id, session_id, exc, datetime.now())
 
         def _secondary_done(_):
-            self._rx_secondary_done.emit(group_id, session_id, None)
+            self._rx_secondary_done.emit(group_id, session_id, None, datetime.now())
 
         def _secondary_failed(exc: Exception):
             traceback.print_tb(exc.__traceback__)
-            self._rx_secondary_done.emit(group_id, session_id, exc)
+            self._rx_secondary_done.emit(group_id, session_id, exc, datetime.now())
 
         def _progress_cb(progress: Tuple[int, int]):
             self._rx_progress.emit(group_id, session_id, progress)
@@ -1142,6 +1152,7 @@ class RuntimeController(QObject):
 
         if session.recording and not session.recording.stop_time:
             session.recording.stop_time = datetime.now()
+            self.recording_stop_requested.emit(group_id, session_id, session.recording.stop_time)
             _logger.info(
                 "Recording stop requested (group=%s, session=%s, stopped_at=%s)",
                 group_id, session_id,
@@ -1156,8 +1167,13 @@ class RuntimeController(QObject):
     # Recording lifecycle — signal handlers (QueuedConnection, main thread)
     # ------------------------------------------------------------------
 
-    @Slot(str, str, object)
-    def _on_primary_done(self, group_id: str, session_id: str, exc: Optional[Exception]) -> None:
+    @Slot(str, str, str)
+    def _on_warning(self, group_id: str, session_id: str, message: str) -> None:
+        """Re-emit a pipeline warning on the Qt main thread as a public signal."""
+        self.pipeline_warning.emit(group_id, session_id, message)
+
+    @Slot(str, str, object, object)
+    def _on_primary_done(self, group_id: str, session_id: str, exc: Optional[Exception], timestamp: datetime) -> None:
         print(f"_on_primary_done({group_id}, {session_id}, {exc})")
         group = self.groups.get(group_id)
         assert group is not None
@@ -1169,6 +1185,7 @@ class RuntimeController(QObject):
                 return
             print("Session primary done.")
             session.recording.primary_finished = True
+            session.recording.acquisition_finished_time = timestamp
             if exc:
                 _logger.error(
                     "Primary recording pipeline failed (group=%s, session=%s): %s",
@@ -1180,10 +1197,10 @@ class RuntimeController(QObject):
                 self._recording_finished(group_id, session_id)
 
         self._update_session_state(group_id, session_id)
-        self.primary_finished.emit(group_id, session_id, exc)
+        self.primary_finished.emit(group_id, session_id, exc, timestamp)
 
-    @Slot(str, str, object)
-    def _on_secondary_done(self, group_id: str, session_id: str, exc: Optional[Exception]) -> None:
+    @Slot(str, str, object, object)
+    def _on_secondary_done(self, group_id: str, session_id: str, exc: Optional[Exception], timestamp: datetime) -> None:
         print(f"_on_secondary_done({group_id}, {session_id}, {exc})")
         group = self.groups.get(group_id)
         assert group is not None
@@ -1195,6 +1212,7 @@ class RuntimeController(QObject):
                 return
             print("Session secondary done.")
             session.recording.secondary_finished = True
+            session.recording.processing_finished_time = timestamp
             if exc:
                 _logger.error(
                     "Secondary recording pipeline failed (group=%s, session=%s): %s",
@@ -1208,7 +1226,7 @@ class RuntimeController(QObject):
                 self._recording_finished(group_id, session_id)
 
         self._update_session_state(group_id, session_id)
-        self.secondary_finished.emit(group_id, session_id, exc)
+        self.secondary_finished.emit(group_id, session_id, exc, timestamp)
 
     @Slot(str, str, object)
     def _on_progress(self, group_id: str, session_id: str, progress: Tuple[int, int]) -> None:

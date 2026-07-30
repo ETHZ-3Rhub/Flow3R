@@ -59,6 +59,8 @@ class Recording:
     stop: Subject
     start_time: Optional[datetime] = None
     stop_time: Optional[datetime] = None
+    acquisition_finished_time: Optional[datetime] = None
+    processing_finished_time: Optional[datetime] = None
     connections: Optional[List[DisposableBase]] = None
     pipeline_sub: Optional[PipelineSubscription] = None
     primary_finished: bool = False

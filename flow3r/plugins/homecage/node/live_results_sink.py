@@ -17,10 +17,14 @@ class HomecageLiveResultsSink(Sink[HomecageDataSegmentFormat, HomecageDataSegmen
     def on_completed(self) -> None:
         print(f"HomecageLiveResultsSink completed")
 
+    def on_error(self, error: Exception) -> None:
+        print(f"HomecageLiveResultsSink error: {error}")
+
     def setup(self, desc: HomecageDataSegmentFormat) -> None:
         pass
 
     def on_next(self, item: HomecageDataSegment) -> None:
+        print("HomecageLiveResultsSink on_next")
         segment_folder = self._segment_folder_factory(item.segment_index)
         segment_folder.mkdir(parents=True, exist_ok=True)
 
@@ -40,4 +44,5 @@ class HomecageLiveResultsSink(Sink[HomecageDataSegmentFormat, HomecageDataSegmen
         temp_file.rename(data_file)
 
     def cleanup(self) -> None:
+        print("HomecageLiveResultsSink cleanup")
         pass

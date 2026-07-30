@@ -308,7 +308,7 @@ class HomecageAnalysisPipeline(PipelineBase[HomecageAnalysisConfig]):
 
         pose_tracker_transform = PoseFilterTransform(FixedInstancesTracker(
             ["mouse_top", "mouse_top", "mouse_top", "mouse_top", "running_wheel", "smart_home_cage", "home_cage_house", "home_cage_tunnel",
-             "home_cage_climbing_grid", "home_cage_door", "home_cage_waterbottle", "cage_card", ]))
+             "home_cage_climbing_grid", "home_cage_door", "home_cage_waterbottle", "cage_card"]))
 
         top_pose_stream = pose_tracker_transform.pipe(top_pose_stream)
         offset_pose_stream = pose_tracker_transform.pipe(offset_pose_stream)

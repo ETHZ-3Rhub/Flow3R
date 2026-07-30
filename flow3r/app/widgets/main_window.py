@@ -176,6 +176,13 @@ class MainWindow(Ui_WelfareRecorder, QMainWindow):
         self.controller.error.connect(self._on_error)
         self.controller.config_loaded.connect(self._project_loaded)
 
+        # Recording lifecycle → log panel
+        self.controller.recording_started.connect(self._on_log_recording_started)
+        self.controller.recording_stop_requested.connect(self._on_log_recording_stop_requested)
+        self.controller.primary_finished.connect(self._on_log_primary_finished)
+        self.controller.secondary_finished.connect(self._on_log_secondary_finished)
+        self.controller.pipeline_warning.connect(self._on_log_pipeline_warning)
+
         self._config: AppConfig = deepcopy(self.controller.config)
 
         self.add_log_entry("Application started", "INFO")
@@ -427,6 +434,55 @@ class MainWindow(Ui_WelfareRecorder, QMainWindow):
             if placeholder_config.is_global and not placeholder_config.is_constant
         ):
             self._set_global_placeholders()
+
+    # ------------------------------------------------------------------
+    # Recording lifecycle → log panel
+    # ------------------------------------------------------------------
+
+    def _recording_log_label(self, group_id: str, session_id: str) -> str:
+        """Return a display label like '[Top Camera] #3' for log messages."""
+        group_config = self._config.all_groups.get(group_id)
+        group_name = group_config.name if group_config else group_id[:8]
+        runtime_group = self.controller.runtime.groups.get(group_id)
+        session = runtime_group.sessions.get(session_id) if runtime_group else None
+        rec_num = session.recording_number if session is not None else "?"
+        return f"[{group_name}] #{rec_num}"
+
+    @Slot(str, str, object)
+    def _on_log_recording_started(self, group_id: str, session_id: str, start_time) -> None:
+        label = self._recording_log_label(group_id, session_id)
+        self.add_log_entry(f"{label} Recording started at {start_time.strftime('%H:%M:%S')}", "INFO")
+
+    @Slot(str, str, object)
+    def _on_log_recording_stop_requested(self, group_id: str, session_id: str, stop_time) -> None:
+        label = self._recording_log_label(group_id, session_id)
+        self.add_log_entry(f"{label} Recording stopped at {stop_time.strftime('%H:%M:%S')}", "INFO")
+
+    @Slot(str, str, object, object)
+    def _on_log_primary_finished(self, group_id: str, session_id: str, exc, timestamp) -> None:
+        label = self._recording_log_label(group_id, session_id)
+        if exc is not None:
+            self.add_log_entry(f"{label} Recording failed: {exc}", "ERROR")
+        else:
+            self.add_log_entry(f"{label} Recording finished at {timestamp.strftime('%H:%M:%S')}", "INFO")
+
+    @Slot(str, str, object, object)
+    def _on_log_secondary_finished(self, group_id: str, session_id: str, exc, timestamp) -> None:
+        label = self._recording_log_label(group_id, session_id)
+        if exc is not None:
+            self.add_log_entry(f"{label} Processing failed: {exc}", "ERROR")
+        else:
+            self.add_log_entry(f"{label} Processing finished at {timestamp.strftime('%H:%M:%S')}", "INFO")
+
+    @Slot(str, str, str)
+    def _on_log_pipeline_warning(self, group_id: str, session_id: str, message: str) -> None:
+        group_config = self._config.all_groups.get(group_id)
+        group_name = group_config.name if group_config else group_id[:8]
+        if session_id == "preview":
+            self.add_log_entry(f"[{group_name}] Preview warning: {message}", "WARNING")
+        else:
+            label = self._recording_log_label(group_id, session_id)
+            self.add_log_entry(f"{label} Warning: {message}", "WARNING")
 
     def _on_error(self, message: str, exc: Optional[Exception] = None):
         error_message = message
